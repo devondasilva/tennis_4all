@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ArrowRight, User, Lock, LogIn, Menu } from 'lucide-react';
 import log from '../assets/images/log.png';
+import log2 from '../assets/images/log2.png';
 
 const Nav: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -42,7 +43,18 @@ const Nav: React.FC = () => {
           {/* --- LOGO --- */}
           <div className="flex items-center z-[210]">
             <a href="/" className="flex items-center gap-2 group">
-              <img src={log} alt="Florida Tennis Academy" className="w-20 sm:w-24 md:w-28 h-auto transition-all" />
+              {/* Grand écran : log (Masqué sur mobile, visible à partir de sm) */}
+              <img 
+                src={log} 
+                alt="Florida Tennis Academy" 
+                className="hidden sm:block w-24 md:w-28 h-auto transition-all" 
+              />
+              {/* Petit écran : log2 (Visible par défaut sur mobile, masqué à partir de sm) */}
+              <img 
+                src={log2} 
+                alt="Florida Tennis Academy" 
+                className="block sm:hidden w-24 h-auto transition-all" 
+              />
             </a>
           </div>
 
@@ -61,7 +73,7 @@ const Nav: React.FC = () => {
 
           {/* --- ACTIONS & BURGER --- */}
           <div className="flex items-center gap-3 z-[210]">
-            {/* Portal Button (Hidden on tiny phones, visible from small screens up) */}
+            {/* Portal Button (Visible sur Desktop et Tablettes) */}
             <button 
               onClick={() => setShowLogin(true)}
               className="hidden sm:flex items-center gap-2 px-5 py-2.5 rounded-lg text-white text-[10px] font-black uppercase tracking-widest transition-all hover:brightness-110 active:scale-95 shadow-sm"
@@ -110,10 +122,10 @@ const Nav: React.FC = () => {
               </a>
             ))}
             
-            {/* Client Portal in Mobile Menu (Visible only on mobile devices) */}
+            {/* Client Portal in Mobile Menu (Visible uniquement sur mobile < sm) */}
             <button 
               onClick={() => { setIsOpen(false); setShowLogin(true); }}
-              className="xs:hidden text-3xl font-black text-[#f7921e] flex items-center gap-3 transition-all text-left mt-4"
+              className="sm:hidden text-3xl font-black text-[#f7921e] flex items-center gap-3 transition-all text-left mt-4"
             >
               Client Portal <LogIn size={24} />
             </button>

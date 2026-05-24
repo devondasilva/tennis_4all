@@ -94,7 +94,7 @@ const Contact: React.FC = () => {
                   </div>
                   <div>
                     <p className="text-[9px] font-black uppercase tracking-widest text-gray-400">Call Operations</p>
-                    <p className="text-sm font-bold text-white">+1 (305) 555-0199</p>
+                    <p className="text-sm font-bold text-white">+1 (954) 928-6420</p>
                   </div>
                 </div>
               </div>
