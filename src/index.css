@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/* --- CONFIGURATION TAILWIND v4 --- */
+@layer base {
+  :root {
+    /* Déclaration propre de ta police Inter dans le système Tailwind */
+    --font-sans: 'Inter', sans-serif;
+    
+    /* Ajout de tes couleurs personnalisées pour ton projet Tennis */
+    --color-tennis-orange: #f7921e;
+    --color-tennis-navy: #073743;
+  }
+}
+
+/* --- POLICES DE CARACTÈRES --- */
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/Inter-Font-Family/Inter-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/Inter-Font-Family/Inter-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/Inter-Font-Family/Inter-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --- STYLES DE BASE RESTAURÉS --- */
+:root {
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  text-decoration: none;
+}
+
+/* Prise en charge propre du mode sombre automatique par défaut si nécessaire */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #f3f4f6;
+    background-color: #0b1315;
+  }
+}
