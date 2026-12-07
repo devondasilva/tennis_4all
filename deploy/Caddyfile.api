@@ -1,0 +1,5 @@
+# API seule (le site et le dashboard sont sur Vercel)
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:4000
+}

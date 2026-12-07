@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* --- Police Inter (identique au site tennis_4all) --- */
+@font-face { font-family: 'Inter'; src: url('./assets/fonts/Inter-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./assets/fonts/Inter-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./assets/fonts/Inter-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./assets/fonts/Inter-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./assets/fonts/Inter-ExtraBold.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./assets/fonts/Inter-Black.ttf') format('truetype'); font-weight: 900; font-display: swap; }
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #073743;
+  --color-navy-deep: #052a33;
+  --color-orange: #f7921e;
+  --color-court: #F8FAF5;
+}
+
+:root { font-family: var(--font-sans); line-height: 1.5; color: #073743; background: #F8FAF5; }
+body { margin: 0; }
+a { text-decoration: none; }
+
+@utility label { @apply text-[10px] font-black uppercase tracking-[0.25em]; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-xs font-black uppercase tracking-[0.2em] transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none; }
+@utility btn-navy { @apply btn bg-navy text-white hover:brightness-125 shadow-lg shadow-navy/10; }
+@utility btn-orange { @apply btn bg-orange text-white hover:brightness-110 shadow-lg shadow-orange/20; }
+@utility btn-ghost { @apply btn border border-navy/15 text-navy hover:border-orange hover:text-orange; }
+@utility input { @apply w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none text-sm transition-all focus:ring-2 focus:ring-orange focus:border-transparent; }
+@utility card { @apply bg-white rounded-[1.75rem] border border-gray-100 shadow-sm; }
+@utility th { @apply text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-navy/40 bg-gray-50/80 whitespace-nowrap; }
+@utility td { @apply px-4 py-3 text-sm border-t border-gray-100 align-middle; }
+@utility btn-sm { @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50 border border-gray-200 bg-white hover:border-navy; }
