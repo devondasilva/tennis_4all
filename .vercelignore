@@ -1,0 +1,6 @@
+# Le backend tourne sur le serveur Contabo, pas sur Vercel
+api
+deploy
+docker-compose.yml
+docker-compose.server.yml
+.env.server.example
