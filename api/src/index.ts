@@ -40,11 +40,16 @@ app.use('/api/admin', adminRouter);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Route inconnue' }));
 app.use(errorHandler);
 
-setInterval(() => expireStalePending().catch(console.error), 5 * 60_000);
+export default app;
 
-app.listen(env.port, () => {
-  console.log(`🎾 API Tennis 4 All sur :${env.port}`);
-  console.log(`   Stripe (carte + Cash App Pay) : ${stripeEnabled() ? 'actif' : 'non configuré'}`);
-  console.log(`   PayPal : ${paypalEnabled() ? `actif (${env.paypalMode})` : 'non configuré'}`);
-  if (env.paymentsDemo) console.log('   ⚠️  Mode paiement DÉMO activé');
-});
+// Sur Vercel, l'app est servie par une fonction : pas de port ni de tâche de fond.
+// (Les places non payées sont de toute façon ignorées après le délai de blocage.)
+if (!process.env.VERCEL) {
+  setInterval(() => expireStalePending().catch(console.error), 5 * 60_000);
+  app.listen(env.port, () => {
+    console.log(`🎾 API Tennis 4 All sur :${env.port}`);
+    console.log(`   Stripe (carte + Cash App Pay) : ${stripeEnabled() ? 'actif' : 'non configuré'}`);
+    console.log(`   PayPal : ${paypalEnabled() ? `actif (${env.paypalMode})` : 'non configuré'}`);
+    if (env.paymentsDemo) console.log('   ⚠️  Mode paiement DÉMO activé');
+  });
+}
