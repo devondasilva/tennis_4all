@@ -2,9 +2,10 @@
   "name": "tennis4all",
   "private": true,
   "scripts": {
-    "build": "npm --prefix web ci && npm --prefix web run build && npm --prefix admin ci && npm --prefix admin run build && rm -rf web/dist/admin && cp -r admin/dist web/dist/admin"
+    "build": "npm --prefix web ci && npm --prefix web run build && npm --prefix admin ci && npm --prefix admin run build && rm -rf web/dist/admin && cp -r admin/dist web/dist/admin && npm --prefix server ci && npm --prefix server run build && npm --prefix server run db:migrate && npm --prefix server run db:seed"
   },
   "engines": {
     "node": "22.x"
-  }
+  },
+  "type": "module"
 }

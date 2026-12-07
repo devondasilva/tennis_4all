@@ -1,6 +1,6 @@
-# Le backend tourne sur le serveur Contabo, pas sur Vercel
-api
+# Fichiers propres au déploiement Docker (serveur), inutiles sur Vercel
 deploy
 docker-compose.yml
 docker-compose.server.yml
 .env.server.example
+server/vercel.json

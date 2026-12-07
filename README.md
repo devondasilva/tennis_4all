@@ -4,7 +4,7 @@ Même identité que `tennis_4all` : police **Inter**, bleu nuit `#073743`, orang
 
 ```
 tennis4all/
-├── api/      Backend  — Node 22 · Express 5 · TypeScript · Drizzle ORM · PostgreSQL
+├── server/   Backend  — Node 22 · Express 5 · TypeScript · Drizzle ORM · PostgreSQL
 ├── web/      Frontend — React 19 · Vite · Tailwind 4 · site public + espace client (en anglais)
 ├── admin/    Dashboard — React 19 · Vite · Tailwind 4 (en français)
 ├── deploy/   Caddy (HTTPS automatique) + Dockerfile des deux sites
@@ -48,7 +48,7 @@ Prérequis : Node 22 et PostgreSQL 16.
 createdb tennis4all
 
 # API
-cd api
+cd server
 cp .env.example .env         # mets DATABASE_URL=postgresql://user:pass@localhost:5432/tennis4all
                              # et PAYMENTS_DEMO=true, SEED_DEMO_SLOTS=true pour tester sans Stripe/PayPal
 npm install
@@ -96,7 +96,7 @@ Sauvegarde : `docker compose exec db pg_dump -U tennis4all tennis4all > backup-$
 2. **Settings → Payment methods** : active **Cards** et **Cash App Pay** (et Apple Pay / Google Pay si tu veux).
 3. **Developers → API keys** : copie la *Secret key* dans `STRIPE_SECRET_KEY`.
 4. **Developers → Webhooks → Add endpoint** :
-   - URL : `https://tennis4all.com/api/webhooks/stripe`
+   - URL : `https://tennis4all.com/server/webhooks/stripe`
    - Événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`
    - Copie le *Signing secret* dans `STRIPE_WEBHOOK_SECRET`.
 5. Pour tester d'abord, utilise les clés `sk_test_…` et la carte `4242 4242 4242 4242`.
@@ -122,6 +122,6 @@ Si un moyen de paiement n'est pas configuré, il disparaît simplement du site.
 ## API (résumé)
 | Public | Client (connecté) | Admin |
 |---|---|---|
-| `GET /api/programs` `GET /api/packages` `GET /api/slots` `GET /api/settings` `GET /api/config` `POST /api/contact` | `POST /api/auth/register` `POST /api/auth/login` `GET/PATCH /api/auth/me` `GET /api/account/bookings` `POST /api/account/bookings/:id/cancel` `GET /api/account/credits` `GET /api/account/orders` `POST /api/checkout` `GET /api/checkout/orders/:id` `POST /api/checkout/paypal/capture` | `/api/admin/stats` `/slots` `/bookings` `/users` `/orders` (`/refund`, `/mark-paid`) `/programs` `/packages` `/locations` `/messages` `/settings` |
+| `GET /server/programs` `GET /server/packages` `GET /server/slots` `GET /server/settings` `GET /server/config` `POST /server/contact` | `POST /server/auth/register` `POST /server/auth/login` `GET/PATCH /server/auth/me` `GET /server/account/bookings` `POST /server/account/bookings/:id/cancel` `GET /server/account/credits` `GET /server/account/orders` `POST /server/checkout` `GET /server/checkout/orders/:id` `POST /server/checkout/paypal/capture` | `/server/admin/stats` `/slots` `/bookings` `/users` `/orders` (`/refund`, `/mark-paid`) `/programs` `/packages` `/locations` `/messages` `/settings` |
 
 Sécurité : mots de passe hachés (bcrypt), JWT, rôles relus en base à chaque requête, Helmet, CORS limité aux deux domaines, limitation des tentatives de connexion, signature des webhooks vérifiée. Aucune donnée de carte ne transite par ton serveur.

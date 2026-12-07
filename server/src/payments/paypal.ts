@@ -37,7 +37,7 @@ async function call<T>(path: string, body?: unknown, idempotencyKey?: string): P
 }
 
 /** Crée une commande PayPal et renvoie le lien d'approbation (compte PayPal ou carte en invité). */
-export async function createPaypalOrder(order: Order) {
+export async function createPaypalOrder(order: Order, base = env.webUrl) {
   const data = await call<{ id: string; links: { rel: string; href: string }[] }>(
     '/v2/checkout/orders',
     {
@@ -56,8 +56,8 @@ export async function createPaypalOrder(order: Order) {
             brand_name: 'Tennis 4 All',
             user_action: 'PAY_NOW',
             shipping_preference: 'NO_SHIPPING',
-            return_url: `${env.webUrl}/checkout/paypal?order=${order.id}`,
-            cancel_url: `${env.webUrl}/checkout/cancel?order=${order.id}`,
+            return_url: `${base}/checkout/paypal?order=${order.id}`,
+            cancel_url: `${base}/checkout/cancel?order=${order.id}`,
           },
         },
       },

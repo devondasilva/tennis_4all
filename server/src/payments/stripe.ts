@@ -13,7 +13,7 @@ export const stripe = () => {
  * Crée une page de paiement Stripe Checkout.
  * Moyens proposés : carte (débit/crédit, Apple Pay, Google Pay) + Cash App Pay.
  */
-export async function createStripeCheckout(order: Order, email: string) {
+export async function createStripeCheckout(order: Order, email: string, base = env.webUrl) {
   const expires = Math.floor(Date.now() / 1000) + Math.max(env.holdMinutes, 30) * 60;
   const session = await stripe().checkout.sessions.create({
     mode: 'payment',
@@ -34,8 +34,8 @@ export async function createStripeCheckout(order: Order, email: string) {
       },
     ],
     expires_at: expires,
-    success_url: `${env.webUrl}/checkout/success?order=${order.id}`,
-    cancel_url: `${env.webUrl}/checkout/cancel?order=${order.id}`,
+    success_url: `${base}/checkout/success?order=${order.id}`,
+    cancel_url: `${base}/checkout/cancel?order=${order.id}`,
   });
   return { url: session.url!, ref: session.id };
 }

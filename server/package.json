@@ -8,8 +8,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node dist/migrate.js",
-    "db:seed": "node dist/seed.js",
+    "db:migrate": "if [ -n \"$DATABASE_URL\" ]; then node dist/migrate.js; else echo \"DATABASE_URL absent : migrations ignorées\"; fi",
+    "db:seed": "if [ -n \"$DATABASE_URL\" ]; then node dist/seed.js; else echo \"DATABASE_URL absent : seed ignoré\"; fi",
     "seed:dev": "tsx src/seed.ts",
     "migrate:dev": "tsx src/migrate.ts"
   },

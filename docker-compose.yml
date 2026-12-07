@@ -14,7 +14,7 @@ services:
       retries: 10
 
   api:
-    build: ./api
+    build: ./server
     restart: unless-stopped
     depends_on:
       db:

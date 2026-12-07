@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { and, eq } from 'drizzle-orm';
 import { bookings, db, orders, packages, users, type Order } from '../db/index.js';
 import { requireAuth } from '../auth.js';
-import { env, paypalEnabled, stripeEnabled } from '../env.js';
+import { env, paypalEnabled, siteBase, stripeEnabled } from '../env.js';
 import { HttpError, fmtDate, found, parse } from '../util.js';
 import { bookWithCredit, lockSlotForUser, markOrderPaid } from '../services/booking.js';
 import { constructStripeEvent, createStripeCheckout, getStripeSessionStatus } from '../payments/stripe.js';
@@ -72,9 +72,10 @@ checkoutRouter.post('/', requireAuth, async (req, res) => {
   try {
     const user = found(await db.query.users.findFirst({ where: eq(users.id, userId) }), 'Compte');
     let out: { url: string; ref: string | null };
-    if (provider === 'stripe') out = await createStripeCheckout(order, user.email);
-    else if (provider === 'paypal') out = await createPaypalOrder(order);
-    else out = { url: `${env.webUrl}/checkout/demo?order=${order.id}`, ref: null };
+    const base = siteBase(req.headers.origin);
+    if (provider === 'stripe') out = await createStripeCheckout(order, user.email, base);
+    else if (provider === 'paypal') out = await createPaypalOrder(order, base);
+    else out = { url: `${base}/checkout/demo?order=${order.id}`, ref: null };
     await db.update(orders).set({ providerRef: out.ref }).where(eq(orders.id, order.id));
     res.status(201).json({ status: 'redirect', url: out.url, orderId: order.id });
   } catch (e) {

@@ -37,3 +37,9 @@ export const env = {
 
 export const stripeEnabled = () => !!env.stripeSecretKey;
 export const paypalEnabled = () => !!(env.paypalClientId && env.paypalSecret);
+
+/** Adresse du site à utiliser pour les retours de paiement : l'origine de la requête si elle est autorisée. */
+export function siteBase(origin?: string | null) {
+  if (origin && ([env.webUrl, env.adminUrl, ...env.corsOrigins].includes(origin) || env.corsOriginRegex?.test(origin))) return origin;
+  return env.webUrl;
+}
