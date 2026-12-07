@@ -3,6 +3,7 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { count, eq } from 'drizzle-orm';
 import { db, locations, packages, pool, programs, settings, slots, users } from './db/index.js';
+import { clubDate, clubTz } from './util.js';
 
 type Level = 'ALL' | 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 const seedPrograms = [
@@ -88,16 +89,17 @@ if (process.env.SEED_DEMO_SLOTS === 'true' && (await isEmpty(slots))) {
     { slug: 'cardio-tennis', days: [1, 3, 5], hours: [19] },
     { slug: 'elite-dynamic-camp', days: [6], hours: [8] },
   ];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // Jour courant dans le fuseau du club
+  const [cy, cm, cd] = new Intl.DateTimeFormat('en-CA', { timeZone: clubTz() }).format(new Date()).split('-').map(Number);
   const rows = [];
   for (let d = 1; d <= 21; d++) {
-    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
+    const noon = clubDate(cy, cm - 1, cd + d, 12);
+    const weekday = new Date(noon).getUTCDay();
     for (const p of plan) {
-      if (!p.days.includes(day.getDay())) continue;
+      if (!p.days.includes(weekday)) continue;
       const prog = seedPrograms.find((x) => x.slug === p.slug)!;
       for (const h of p.hours) {
-        const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h);
+        const start = clubDate(cy, cm - 1, cd + d, h);
         rows.push({ programId: ids[p.slug], locationId: loc?.id, coachId: admin.id, capacity: prog.capacity, startsAt: start, endsAt: new Date(start.getTime() + prog.durationMin * 60_000) });
       }
     }

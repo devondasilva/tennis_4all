@@ -8,7 +8,7 @@ import {
 } from '../db/index.js';
 import { publicUser, requireAuth, requireRole } from '../auth.js';
 import { env } from '../env.js';
-import { HttpError, fmtDate, found, parse } from '../util.js';
+import { HttpError, clubDate, clubTz, fmtDate, found, parse } from '../util.js';
 import { bookWithCredit, cancelBooking, lockSlotForUser, markOrderPaid, takenMap } from '../services/booking.js';
 import { refundStripe } from '../payments/stripe.js';
 import { refundPaypal } from '../payments/paypal.js';
@@ -20,8 +20,10 @@ const adminOnly = requireRole('ADMIN');
 const pid = (v: unknown) => String(v);
 const level = z.enum(['ALL', 'BEGINNER', 'INTERMEDIATE', 'ADVANCED']);
 const DAY = 86_400_000;
-const startOfDay = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// Jours et mois calculés dans le fuseau du club, quel que soit le fuseau du serveur
+const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: clubTz() }).format(d);
+const ymd = (d: Date) => dayKey(d).split('-').map(Number);
+const startOfDay = (d = new Date()) => { const [y, m, dd] = ymd(d); return clubDate(y, m - 1, dd); };
 
 /** Supprime si inutilisé, sinon archive (active = false). */
 async function deleteOrArchive(run: () => Promise<unknown>, archive: () => Promise<unknown>) {
@@ -39,7 +41,7 @@ async function deleteOrArchive(run: () => Promise<unknown>, archive: () => Promi
 /* ------------------------------ Tableau de bord ------------------------------ */
 adminRouter.get('/stats', async (_req, res) => {
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthStart = (() => { const [y, m] = ymd(now); return clubDate(y, m - 1, 1); })();
   const in7 = new Date(now.getTime() + 7 * DAY);
   const since30 = startOfDay(new Date(now.getTime() - 29 * DAY));
   const today = startOfDay();
