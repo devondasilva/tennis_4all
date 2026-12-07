@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CalendarDays, CreditCard, ExternalLink, Layers, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Settings as SettingsIcon, Users, X } from 'lucide-react';
 import './index.css';
+import log from './assets/images/log.png';
+import log2 from './assets/images/log2.png';
 import { api, setUnauthorizedHandler, token } from './api';
 import { ErrorBox, Spinner } from './components/ui';
 import Overview from './pages/Overview';
@@ -46,10 +48,7 @@ function Login({ onLogin }: { onLogin: (u: Me) => void }) {
 }
 
 const Brand = ({ light = false }: { light?: boolean }) => (
-  <div className="flex items-center gap-2.5">
-    <svg viewBox="0 0 64 64" className="w-8 h-8"><circle cx="32" cy="32" r="30" fill="#f7921e" /><path d="M10 14c12 8 12 28 0 36M54 14c-12 8-12 28 0 36" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></svg>
-    <span className={`font-black tracking-tighter text-lg ${light ? 'text-white' : 'text-navy'}`}>TENNIS<span className="text-orange">4</span>ALL</span>
-  </div>
+  <img src={light ? log2 : log} alt="Tennis For All" className={light ? 'w-24 h-auto' : 'w-28 h-auto'} />
 );
 
 const nav = [

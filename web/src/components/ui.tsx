@@ -1,17 +1,21 @@
 import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import log from '../assets/images/log.png';
+import log2 from '../assets/images/log2.png';
 
 export function Logo({ light = false }: { light?: boolean }) {
+  // Logo « Tennis For All » du site d'origine : log2 (avec fond) sur fond foncé et sur mobile
   return (
-    <Link to="/" className="flex items-center gap-2.5 group" aria-label="Tennis 4 All — home">
-      <svg viewBox="0 0 64 64" className="w-9 h-9 transition-transform group-hover:rotate-45 duration-500" aria-hidden>
-        <circle cx="32" cy="32" r="30" fill="#f7921e" />
-        <path d="M10 14c12 8 12 28 0 36M54 14c-12 8-12 28 0 36" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-      </svg>
-      <span className={`text-lg font-black tracking-tighter leading-none ${light ? 'text-white' : 'text-navy'}`}>
-        TENNIS<span className="text-orange">4</span>ALL
-      </span>
+    <Link to="/" className="flex items-center group" aria-label="Tennis For All — home">
+      {light ? (
+        <img src={log2} alt="Tennis For All" className="w-28 h-auto" />
+      ) : (
+        <>
+          <img src={log} alt="Tennis For All" className="hidden sm:block w-24 md:w-28 h-auto transition-transform group-hover:scale-105" />
+          <img src={log2} alt="Tennis For All" className="block sm:hidden w-24 h-auto" />
+        </>
+      )}
     </Link>
   );
 }
