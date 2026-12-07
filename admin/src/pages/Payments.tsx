@@ -16,28 +16,28 @@ export default function Payments() {
   const total = rows.filter((o) => o.status === 'PAID').reduce((a, o) => a + o.amountCents, 0);
   const act = async (fn: () => Promise<unknown>) => { if (await run(fn) !== undefined) list.reload(); };
 
-  const exportCsv = () => download('paiements.csv', toCsv([
-    ['Date', 'Client', 'E-mail', 'Description', 'Moyen', 'Statut', 'Montant', 'Référence'],
+  const exportCsv = () => download('payments.csv', toCsv([
+    ['Date', 'Client', 'Email', 'Description', 'Method', 'Status', 'Amount', 'Reference'],
     ...rows.map((o) => [dateTime(o.paidAt ?? o.createdAt), `${o.user.firstName} ${o.user.lastName}`, o.user.email, o.description, PROVIDER_FR[o.provider], STATUS_FR[o.status], (o.amountCents / 100).toFixed(2), o.providerTxn]),
   ]));
 
   return (
     <>
-      <PageTitle title="Paiements" sub={`${rows.length} opération(s) · ${money(total)} encaissés`}>
+      <PageTitle title="Payments" sub={`${rows.length} transaction(s) · ${money(total)} collected`}>
         <button onClick={exportCsv} className="btn-ghost !py-2.5"><Download size={14} /> Export CSV</button>
       </PageTitle>
       <div className="flex flex-wrap gap-2 mb-4">
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="input !w-44">
-          <option value="">Tous statuts</option>{['PAID', 'PENDING', 'REFUNDED', 'CANCELLED', 'FAILED'].map((s) => <option key={s} value={s}>{STATUS_FR[s]}</option>)}
+          <option value="">All statuses</option>{['PAID', 'PENDING', 'REFUNDED', 'CANCELLED', 'FAILED'].map((s) => <option key={s} value={s}>{STATUS_FR[s]}</option>)}
         </select>
         <select value={provider} onChange={(e) => setProvider(e.target.value)} className="input !w-48">
-          <option value="">Tous moyens</option>{Object.entries(PROVIDER_FR).filter(([k]) => k !== 'CREDIT').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="">All methods</option>{Object.entries(PROVIDER_FR).filter(([k]) => k !== 'CREDIT').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>
       <ErrorBox>{error}</ErrorBox>
       <div className="card overflow-x-auto mt-2">
         <table className="w-full">
-          <thead><tr><th className="th">Date</th><th className="th">Client</th><th className="th">Description</th><th className="th">Moyen</th><th className="th">Statut</th><th className="th text-right">Montant</th><th className="th" /></tr></thead>
+          <thead><tr><th className="th">Date</th><th className="th">Client</th><th className="th">Description</th><th className="th">Method</th><th className="th">Status</th><th className="th text-right">Amount</th><th className="th" /></tr></thead>
           <tbody>
             {rows.map((o) => (
               <tr key={o.id}>
@@ -49,15 +49,15 @@ export default function Payments() {
                 <td className="td text-right font-black whitespace-nowrap">{money(o.amountCents)}</td>
                 <td className="td text-right">
                   {o.status === 'PENDING' && o.provider === 'CASH' && (
-                    <button disabled={busy} onClick={() => act(() => api(`/admin/orders/${o.id}/mark-paid`, { body: {} }))} className="btn-sm"><Banknote size={12} /> Encaissé</button>
+                    <button disabled={busy} onClick={() => act(() => api(`/admin/orders/${o.id}/mark-paid`, { body: {} }))} className="btn-sm"><Banknote size={12} /> Mark paid</button>
                   )}
                   {o.status === 'PAID' && (
-                    <button disabled={busy} onClick={() => confirm(`Rembourser ${money(o.amountCents)} à ${o.user.firstName} ?${o.provider === 'STRIPE' || o.provider === 'PAYPAL' ? `\nLe remboursement part immédiatement via ${PROVIDER_FR[o.provider]}.` : '\nPaiement au club : rends l’argent en main propre.'}\nLa réservation / le pack associé sera annulé.`) && act(() => api(`/admin/orders/${o.id}/refund`, { body: {} }))} className="btn-sm !text-red-600"><RotateCcw size={12} /> Rembourser</button>
+                    <button disabled={busy} onClick={() => confirm(`Refund ${money(o.amountCents)} to ${o.user.firstName}?${o.provider === 'STRIPE' || o.provider === 'PAYPAL' ? `\nThe refund is sent right away through ${PROVIDER_FR[o.provider]}.` : '\nPaid at the club: give the money back in person.'}\nThe related booking / package will be cancelled.`) && act(() => api(`/admin/orders/${o.id}/refund`, { body: {} }))} className="btn-sm !text-red-600"><RotateCcw size={12} /> Refund</button>
                   )}
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={7} className="td text-center py-10 text-navy/40">{list.loading ? <Spinner className="mx-auto" /> : 'Aucun paiement'}</td></tr>}
+            {!rows.length && <tr><td colSpan={7} className="td text-center py-10 text-navy/40">{list.loading ? <Spinner className="mx-auto" /> : 'No payments'}</td></tr>}
           </tbody>
         </table>
       </div>

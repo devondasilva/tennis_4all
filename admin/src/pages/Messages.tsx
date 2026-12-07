@@ -12,7 +12,7 @@ export default function Messages() {
 
   return (
     <>
-      <PageTitle title="Messages" sub={`${unread} non lu(s) — formulaire de contact du site`} />
+      <PageTitle title="Messages" sub={`${unread} unread — from the site contact form`} />
       <ErrorBox>{error}</ErrorBox>
       {!list.data ? <Spinner /> : list.data.length ? (
         <div className="space-y-3 mt-2">
@@ -30,14 +30,14 @@ export default function Messages() {
               </div>
               <p className="mt-4 whitespace-pre-line text-navy/80">{m.message}</p>
               <div className="flex gap-2 mt-4">
-                <a href={`mailto:${m.email}?subject=${encodeURIComponent('Tennis 4 All — your request')}`} onClick={() => !m.read && api(`/admin/messages/${m.id}`, { method: 'PATCH', body: { read: true } }).then(list.reload)} className="btn-sm"><Reply size={12} /> Répondre</a>
-                <button disabled={busy} onClick={() => act(() => api(`/admin/messages/${m.id}`, { method: 'PATCH', body: { read: !m.read } }))} className="btn-sm">{m.read ? <><Mail size={12} /> Non lu</> : <><MailOpen size={12} /> Lu</>}</button>
-                <button disabled={busy} onClick={() => confirm('Supprimer ce message ?') && act(() => api(`/admin/messages/${m.id}`, { method: 'DELETE' }))} className="btn-sm !text-red-600"><Trash2 size={12} /></button>
+                <a href={`mailto:${m.email}?subject=${encodeURIComponent('Tennis 4 All — your request')}`} onClick={() => !m.read && api(`/admin/messages/${m.id}`, { method: 'PATCH', body: { read: true } }).then(list.reload)} className="btn-sm"><Reply size={12} /> Reply</a>
+                <button disabled={busy} onClick={() => act(() => api(`/admin/messages/${m.id}`, { method: 'PATCH', body: { read: !m.read } }))} className="btn-sm">{m.read ? <><Mail size={12} /> Mark unread</> : <><MailOpen size={12} /> Mark read</>}</button>
+                <button disabled={busy} onClick={() => confirm('Delete this message?') && act(() => api(`/admin/messages/${m.id}`, { method: 'DELETE' }))} className="btn-sm !text-red-600"><Trash2 size={12} /></button>
               </div>
             </div>
           ))}
         </div>
-      ) : <Empty>Aucun message pour l'instant.</Empty>}
+      ) : <Empty>No messages yet.</Empty>}
     </>
   );
 }

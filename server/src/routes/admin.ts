@@ -101,7 +101,7 @@ adminRouter.get('/stats', async (_req, res) => {
 
 /* ------------------------------ Programmes ------------------------------ */
 const programSchema = z.object({
-  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]+$/, 'lettres, chiffres et tirets'),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]+$/, 'letters, numbers and dashes'),
   title: z.string().trim().min(2),
   tagline: z.string().trim().default(''),
   description: z.string().trim().default(''),
@@ -127,7 +127,7 @@ adminRouter.post('/programs', adminOnly, async (req, res) => {
 });
 adminRouter.patch('/programs/:id', adminOnly, async (req, res) => {
   const [p] = await db.update(programs).set(parse(programSchema.partial(), req.body)).where(eq(programs.id, pid(req.params.id))).returning();
-  res.json(found(p, 'Programme'));
+  res.json(found(p, 'Program'));
 });
 adminRouter.delete('/programs/:id', adminOnly, async (req, res) => {
   const id = pid(req.params.id);
@@ -157,7 +157,7 @@ adminRouter.post('/packages', adminOnly, async (req, res) => {
 });
 adminRouter.patch('/packages/:id', adminOnly, async (req, res) => {
   const [p] = await db.update(packages).set(parse(packageSchema.partial(), req.body)).where(eq(packages.id, pid(req.params.id))).returning();
-  res.json(found(p, 'Pack'));
+  res.json(found(p, 'Package'));
 });
 adminRouter.delete('/packages/:id', adminOnly, async (req, res) => {
   const id = pid(req.params.id);
@@ -183,7 +183,7 @@ adminRouter.post('/locations', adminOnly, async (req, res) => {
 });
 adminRouter.patch('/locations/:id', adminOnly, async (req, res) => {
   const [l] = await db.update(locations).set(parse(locationSchema.partial(), req.body)).where(eq(locations.id, pid(req.params.id))).returning();
-  res.json(found(l, 'Lieu'));
+  res.json(found(l, 'Location'));
 });
 adminRouter.delete('/locations/:id', adminOnly, async (req, res) => {
   const id = pid(req.params.id);
@@ -239,7 +239,7 @@ adminRouter.get('/slots', async (req, res) => {
 /** Crée un ou plusieurs créneaux (dates ISO calculées par le dashboard dans le fuseau du club). */
 adminRouter.post('/slots', adminOnly, async (req, res) => {
   const d = parse(slotBase.extend({ starts: z.array(z.coerce.date()).min(1).max(500) }), req.body);
-  const program = found(await db.query.programs.findFirst({ where: eq(programs.id, d.programId) }), 'Programme');
+  const program = found(await db.query.programs.findFirst({ where: eq(programs.id, d.programId) }), 'Program');
   const duration = d.durationMin ?? program.durationMin;
   const created = await db
     .insert(slots)
@@ -260,7 +260,7 @@ adminRouter.post('/slots', adminOnly, async (req, res) => {
 
 adminRouter.patch('/slots/:id', adminOnly, async (req, res) => {
   const d = parse(slotBase.partial().extend({ startsAt: z.coerce.date().optional() }), req.body);
-  const slot = found(await db.query.slots.findFirst({ where: eq(slots.id, pid(req.params.id)) }), 'Créneau');
+  const slot = found(await db.query.slots.findFirst({ where: eq(slots.id, pid(req.params.id)) }), 'Slot');
   const startsAt = d.startsAt ?? slot.startsAt;
   const duration = d.durationMin ?? Math.round((slot.endsAt.getTime() - slot.startsAt.getTime()) / 60_000);
   const { durationMin: _omit, ...rest } = d;
@@ -284,7 +284,7 @@ adminRouter.post('/slots/:id/cancel', adminOnly, async (req, res) => {
 adminRouter.delete('/slots/:id', adminOnly, async (req, res) => {
   const id = pid(req.params.id);
   const [r] = await db.select({ n: count() }).from(bookings).where(eq(bookings.slotId, id));
-  if (r.n) throw new HttpError(400, 'Des réservations existent : annule le créneau plutôt');
+  if (r.n) throw new HttpError(400, 'This slot has bookings: cancel it instead');
   await db.delete(slots).where(eq(slots.id, id));
   res.json({ deleted: true });
 });
@@ -334,7 +334,7 @@ adminRouter.post('/bookings', async (req, res) => {
           slotId: slot.id,
           amountCents: slot.program.priceCents,
           currency: env.currency,
-          description: `${slot.program.title} — ${fmtDate(slot.startsAt)}${slot.location ? ` @ ${slot.location.name}` : ''} (at the club)`,
+          description: `${slot.program.title} — ${fmtDate(slot.startsAt)}${slot.location ? ` @ ${slot.location.name}` : ''} (paid at the club)`,
         })
         .returning();
       orderId = o.id;
@@ -348,7 +348,7 @@ adminRouter.post('/bookings', async (req, res) => {
 adminRouter.patch('/bookings/:id', async (req, res) => {
   const { status } = parse(z.object({ status: z.enum(['CONFIRMED', 'COMPLETED', 'NO_SHOW']) }), req.body);
   const [b] = await db.update(bookings).set({ status }).where(eq(bookings.id, pid(req.params.id))).returning();
-  res.json(found(b, 'Réservation'));
+  res.json(found(b, 'Booking'));
 });
 
 adminRouter.post('/bookings/:id/cancel', async (req, res) => {
@@ -416,7 +416,7 @@ const userSchema = z.object({
 
 adminRouter.post('/users', async (req, res) => {
   const { password, ...d } = parse(userSchema, req.body);
-  if (d.role !== 'CLIENT' && req.user!.role !== 'ADMIN') throw new HttpError(403, 'Seul un admin crée des comptes équipe');
+  if (d.role !== 'CLIENT' && req.user!.role !== 'ADMIN') throw new HttpError(403, 'Only an admin can create staff accounts');
   const pwd = password ?? Math.random().toString(36).slice(2, 10) + 'T4a!';
   const [u] = await db.insert(users).values({ ...d, passwordHash: await bcrypt.hash(pwd, 10) }).returning();
   res.status(201).json({ user: publicUser(u), tempPassword: password ? undefined : pwd });
@@ -425,8 +425,8 @@ adminRouter.post('/users', async (req, res) => {
 adminRouter.patch('/users/:id', async (req, res) => {
   const { password, ...d } = parse(userSchema.partial(), req.body);
   const id = pid(req.params.id);
-  if ((d.role || d.active === false || password) && req.user!.role !== 'ADMIN') throw new HttpError(403, 'Action réservée aux admins');
-  if (id === req.user!.id && ((d.role && d.role !== 'ADMIN') || d.active === false)) throw new HttpError(400, 'Tu ne peux pas retirer ton propre accès');
+  if ((d.role || d.active === false || password) && req.user!.role !== 'ADMIN') throw new HttpError(403, 'Admins only');
+  if (id === req.user!.id && ((d.role && d.role !== 'ADMIN') || d.active === false)) throw new HttpError(400, 'You cannot remove your own access');
   const [u] = await db
     .update(users)
     .set({ ...d, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) })
@@ -437,7 +437,7 @@ adminRouter.patch('/users/:id', async (req, res) => {
 
 adminRouter.post('/users/:id/credits', adminOnly, async (req, res) => {
   const d = parse(
-    z.object({ programId: z.string(), sessions: z.coerce.number().int().min(1).max(200), reason: z.string().trim().default('Geste commercial'), validityDays: z.coerce.number().int().min(1).default(90) }),
+    z.object({ programId: z.string(), sessions: z.coerce.number().int().min(1).max(200), reason: z.string().trim().default('Courtesy credit'), validityDays: z.coerce.number().int().min(1).default(90) }),
     req.body,
   );
   const [c] = await db
@@ -450,7 +450,7 @@ adminRouter.post('/users/:id/credits', adminOnly, async (req, res) => {
 adminRouter.patch('/credits/:id', adminOnly, async (req, res) => {
   const d = parse(z.object({ remaining: z.coerce.number().int().min(0), expiresAt: z.coerce.date().nullable().optional() }), req.body);
   const [c] = await db.update(credits).set(d).where(eq(credits.id, pid(req.params.id))).returning();
-  res.json(found(c, 'Crédit'));
+  res.json(found(c, 'Credit'));
 });
 
 /* ------------------------------ Paiements ------------------------------ */
@@ -471,21 +471,21 @@ adminRouter.get('/orders', adminOnly, async (req, res) => {
 
 /** Encaissement au club d'une commande en attente. */
 adminRouter.post('/orders/:id/mark-paid', adminOnly, async (req, res) => {
-  const o = found(await db.query.orders.findFirst({ where: eq(orders.id, pid(req.params.id)) }), 'Commande');
-  if (o.status !== 'PENDING') throw new HttpError(400, 'Commande déjà traitée');
+  const o = found(await db.query.orders.findFirst({ where: eq(orders.id, pid(req.params.id)) }), 'Order');
+  if (o.status !== 'PENDING') throw new HttpError(400, 'Order already processed');
   await db.update(orders).set({ provider: 'CASH' }).where(eq(orders.id, o.id));
   res.json(await markOrderPaid(o.id, `cash_${Date.now()}`));
 });
 
 /** Remboursement intégral via Stripe / PayPal (ou simplement noté pour le cash). */
 adminRouter.post('/orders/:id/refund', adminOnly, async (req, res) => {
-  const o = found(await db.query.orders.findFirst({ where: eq(orders.id, pid(req.params.id)), with: { booking: true, credit: true } }), 'Commande');
-  if (o.status !== 'PAID') throw new HttpError(400, 'Seule une commande payée peut être remboursée');
+  const o = found(await db.query.orders.findFirst({ where: eq(orders.id, pid(req.params.id)), with: { booking: true, credit: true } }), 'Order');
+  if (o.status !== 'PAID') throw new HttpError(400, 'Only a paid order can be refunded');
   if (o.provider === 'STRIPE') {
-    if (!o.providerTxn) throw new HttpError(400, 'Paiement Stripe introuvable');
+    if (!o.providerTxn) throw new HttpError(400, 'Stripe payment not found');
     await refundStripe(o.providerTxn);
   } else if (o.provider === 'PAYPAL') {
-    if (!o.providerTxn) throw new HttpError(400, 'Capture PayPal introuvable');
+    if (!o.providerTxn) throw new HttpError(400, 'PayPal capture not found');
     await refundPaypal(o.providerTxn);
   }
   await db.transaction(async (tx) => {

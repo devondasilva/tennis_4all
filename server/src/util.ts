@@ -10,23 +10,23 @@ export class HttpError extends Error {
 export const parse = <T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T> => schema.parse(data);
 
 /** Renvoie la valeur ou lève une 404. */
-export function found<T>(v: T | undefined | null, what = 'Élément'): T {
-  if (v === undefined || v === null) throw new HttpError(404, `${what} introuvable`);
+export function found<T>(v: T | undefined | null, what = 'Item'): T {
+  if (v === undefined || v === null) throw new HttpError(404, `${what} not found`);
   return v;
 }
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof ZodError) {
-    return res.status(400).json({ error: 'Données invalides', details: err.flatten().fieldErrors });
+    return res.status(400).json({ error: 'Invalid data', details: err.flatten().fieldErrors });
   }
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
   const e = err as { code?: string; cause?: { code?: string } };
   const code = e?.code ?? e?.cause?.code;
-  if (code === '23505') return res.status(409).json({ error: 'Cet élément existe déjà' });
-  if (code === '23503') return res.status(400).json({ error: 'Élément lié introuvable ou encore utilisé' });
-  if (code === '22P02') return res.status(400).json({ error: 'Identifiant invalide' });
+  if (code === '23505') return res.status(409).json({ error: 'This item already exists' });
+  if (code === '23503') return res.status(400).json({ error: 'Related item not found or still in use' });
+  if (code === '22P02') return res.status(400).json({ error: 'Invalid id' });
   console.error(err);
-  res.status(500).json({ error: 'Erreur serveur' });
+  res.status(500).json({ error: 'Server error' });
 }
 
 /** Date lisible pour les descriptions de commandes (fuseau du club). */

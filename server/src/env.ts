@@ -2,7 +2,7 @@ import 'dotenv/config';
 
 function req(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
-  if (v === undefined || v === '') throw new Error(`Variable d'environnement manquante : ${name}`);
+  if (v === undefined || v === '') throw new Error(`Missing environment variable: ${name}`);
   return v;
 }
 

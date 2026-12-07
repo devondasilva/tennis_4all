@@ -29,11 +29,11 @@ accountRouter.get('/bookings', async (req, res) => {
 
 accountRouter.post('/bookings/:id/cancel', async (req, res) => {
   const b = await db.query.bookings.findFirst({ where: eq(bookings.id, req.params.id), with: { slot: true } });
-  if (!b || b.userId !== req.user!.id) throw new HttpError(404, 'Réservation introuvable');
-  if (b.status !== 'CONFIRMED') throw new HttpError(400, 'Cette réservation ne peut plus être annulée');
+  if (!b || b.userId !== req.user!.id) throw new HttpError(404, 'Booking not found');
+  if (b.status !== 'CONFIRMED') throw new HttpError(400, 'This booking can no longer be cancelled');
   const hoursLeft = (b.slot.startsAt.getTime() - Date.now()) / 3_600_000;
   if (hoursLeft < env.cancelHours) {
-    throw new HttpError(400, `Annulation possible jusqu'à ${env.cancelHours} h avant la séance. Contacte-nous.`);
+    throw new HttpError(400, `Cancellations are allowed up to ${env.cancelHours} hours before the session. Please contact us.`);
   }
   res.json(await cancelBooking(b.id, { giveCredit: true }));
 });

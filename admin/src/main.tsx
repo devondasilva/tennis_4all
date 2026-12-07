@@ -28,7 +28,7 @@ function Login({ onLogin }: { onLogin: (u: Me) => void }) {
     setBusy(true); setErr(null);
     try {
       const r = await api<{ token: string; user: Me }>('/auth/login', { body: f });
-      if (r.user.role === 'CLIENT') throw new Error("Ce compte n'a pas accès au dashboard");
+      if (r.user.role === 'CLIENT') throw new Error("This account cannot access the dashboard");
       token.set(r.token);
       onLogin(r.user);
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
@@ -37,11 +37,11 @@ function Login({ onLogin }: { onLogin: (u: Me) => void }) {
     <div className="min-h-screen bg-navy flex items-center justify-center p-4">
       <form onSubmit={submit} className="bg-white rounded-[2rem] p-8 sm:p-10 w-full max-w-sm space-y-4">
         <Brand />
-        <h1 className="text-3xl font-black tracking-tighter pt-4">Dashboard <span className="text-orange">Coach</span></h1>
-        <input name="email" type="email" required placeholder="E-mail" className="input" autoComplete="email" />
-        <input name="password" type="password" required placeholder="Mot de passe" className="input" autoComplete="current-password" />
+        <h1 className="text-3xl font-black tracking-tighter pt-4">Coach <span className="text-orange">Dashboard</span></h1>
+        <input name="email" type="email" required placeholder="Email" className="input" autoComplete="email" />
+        <input name="password" type="password" required placeholder="Password" className="input" autoComplete="current-password" />
         <ErrorBox>{err}</ErrorBox>
-        <button disabled={busy} className="btn-navy w-full">{busy ? <Spinner /> : 'Se connecter'}</button>
+        <button disabled={busy} className="btn-navy w-full">{busy ? <Spinner /> : 'Sign in'}</button>
       </form>
     </div>
   );
@@ -52,14 +52,14 @@ const Brand = ({ light = false }: { light?: boolean }) => (
 );
 
 const nav = [
-  { to: '/', label: "Vue d'ensemble", icon: LayoutDashboard, end: true },
-  { to: '/planning', label: 'Planning', icon: CalendarDays },
-  { to: '/bookings', label: 'Réservations', icon: ListChecks },
-  { to: '/clients', label: 'Clients & équipe', icon: Users },
-  { to: '/payments', label: 'Paiements', icon: CreditCard, admin: true },
-  { to: '/catalog', label: 'Programmes & packs', icon: Layers },
+  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/planning', label: 'Schedule', icon: CalendarDays },
+  { to: '/bookings', label: 'Bookings', icon: ListChecks },
+  { to: '/clients', label: 'Clients & staff', icon: Users },
+  { to: '/payments', label: 'Payments', icon: CreditCard, admin: true },
+  { to: '/catalog', label: 'Programs & packages', icon: Layers },
   { to: '/messages', label: 'Messages', icon: Mail },
-  { to: '/settings', label: 'Réglages du site', icon: SettingsIcon, admin: true },
+  { to: '/settings', label: 'Site settings', icon: SettingsIcon, admin: true },
 ];
 
 function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
@@ -79,10 +79,10 @@ function Shell({ me, onLogout }: { me: Me; onLogout: () => void }) {
             </NavLink>
           ))}
         </nav>
-        <a href={SITE_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-bold text-white/60 hover:text-orange px-3 py-2"><ExternalLink size={14} /> Voir le site</a>
+        <a href={SITE_URL} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-bold text-white/60 hover:text-orange px-3 py-2"><ExternalLink size={14} /> View site</a>
         <div className="border-t border-white/10 pt-4 mt-2 flex items-center justify-between">
           <div className="min-w-0"><p className="font-black truncate">{me.firstName} {me.lastName}</p><p className="text-[10px] font-black uppercase tracking-widest text-orange">{me.role}</p></div>
-          <button onClick={onLogout} className="p-2 rounded-lg hover:bg-white/10" aria-label="Déconnexion"><LogOut size={18} /></button>
+          <button onClick={onLogout} className="p-2 rounded-lg hover:bg-white/10" aria-label="Sign out"><LogOut size={18} /></button>
         </div>
       </aside>
       {open && <div className="fixed inset-0 bg-navy/50 z-30 lg:hidden" onClick={() => setOpen(false)} />}

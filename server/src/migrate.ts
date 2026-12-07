@@ -3,5 +3,5 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { db, pool } from './db/index.js';
 
 await migrate(db, { migrationsFolder: new URL('../drizzle', import.meta.url).pathname });
-console.log('Migrations appliquées');
+console.log('Migrations applied');
 await pool.end();

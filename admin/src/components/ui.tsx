@@ -43,7 +43,7 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
       <div className={`relative bg-white rounded-3xl shadow-2xl w-full ${wide ? 'max-w-4xl' : 'max-w-lg'} my-auto`}>
         <div className="flex justify-between items-center px-6 pt-6">
           <h2 className="text-2xl font-black tracking-tighter">{title}</h2>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-gray-100" aria-label="Fermer"><X size={18} /></button>
+          <button onClick={onClose} className="p-2 rounded-full hover:bg-gray-100" aria-label="Close"><X size={18} /></button>
         </div>
         <div className="p-6">{children}</div>
       </div>

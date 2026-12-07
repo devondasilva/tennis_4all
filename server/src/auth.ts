@@ -31,16 +31,16 @@ export const publicUser = <T extends Partial<User>>(u: T) => {
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-  if (!token) throw new HttpError(401, 'Connexion requise');
+  if (!token) throw new HttpError(401, 'Please sign in');
   let payload: { sub: string };
   try {
     payload = jwt.verify(token, env.jwtSecret) as { sub: string };
   } catch {
-    throw new HttpError(401, 'Session expirée, reconnecte-toi');
+    throw new HttpError(401, 'Session expired, please sign in again');
   }
   // Rôle relu en base : un changement de rôle ou une désactivation prend effet immédiatement
   const user = await db.query.users.findFirst({ where: eq(users.id, payload.sub), columns: { id: true, role: true, active: true } });
-  if (!user || !user.active) throw new HttpError(401, 'Compte introuvable ou désactivé');
+  if (!user || !user.active) throw new HttpError(401, 'Account not found or disabled');
   req.user = { id: user.id, role: user.role };
   next();
 }
@@ -48,6 +48,6 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
 export const requireRole =
   (...roles: Role[]) =>
   (req: Request, _res: Response, next: NextFunction) => {
-    if (!req.user || !roles.includes(req.user.role)) throw new HttpError(403, 'Accès refusé');
+    if (!req.user || !roles.includes(req.user.role)) throw new HttpError(403, 'Access denied');
     next();
   };

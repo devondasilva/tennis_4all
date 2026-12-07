@@ -106,5 +106,5 @@ if (process.env.SEED_DEMO_SLOTS === 'true' && (await isEmpty(slots))) {
   }
   await db.insert(slots).values(rows);
 }
-console.log(`Seed OK — admin : ${email}`);
+console.log(`Seed OK — admin: ${email}`);
 await pool.end();

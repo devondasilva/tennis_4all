@@ -32,8 +32,8 @@ export async function takenMap(slotIds: string[]) {
 export async function lockSlotForUser(tx: Tx, slotId: string, userId: string) {
   await tx.execute(sql`SELECT id FROM slots WHERE id = ${slotId} FOR UPDATE`);
   const slot = await tx.query.slots.findFirst({ where: eq(slots.id, slotId), with: { program: true, location: true } });
-  if (!slot || slot.cancelled || !slot.program.active) throw new HttpError(404, 'Créneau indisponible');
-  if (slot.startsAt <= new Date()) throw new HttpError(400, 'Ce créneau est déjà passé');
+  if (!slot || slot.cancelled || !slot.program.active) throw new HttpError(404, 'Slot unavailable');
+  if (slot.startsAt <= new Date()) throw new HttpError(400, 'This slot has already passed');
 
   const [mine] = await tx.select().from(bookings).where(and(eq(bookings.slotId, slotId), eq(bookings.userId, userId), takingSpot()));
   if (mine?.status === 'PENDING') {
@@ -41,9 +41,9 @@ export async function lockSlotForUser(tx: Tx, slotId: string, userId: string) {
     await tx.update(bookings).set({ status: 'CANCELLED' }).where(eq(bookings.id, mine.id));
     if (mine.orderId) await tx.update(orders).set({ status: 'CANCELLED' }).where(eq(orders.id, mine.orderId));
   } else if (mine) {
-    throw new HttpError(409, 'Tu as déjà réservé ce créneau');
+    throw new HttpError(409, 'You already booked this slot');
   }
-  if ((await spotsTaken(tx, slotId)) >= slot.capacity) throw new HttpError(409, 'Ce créneau est complet');
+  if ((await spotsTaken(tx, slotId)) >= slot.capacity) throw new HttpError(409, 'This slot is full');
   return slot;
 }
 
@@ -65,7 +65,7 @@ export async function bookWithCredit(userId: string, slotId: string) {
       .orderBy(asc(credits.expiresAt))
       .limit(1)
       .for('update');
-    if (!credit) throw new HttpError(400, 'Aucune séance disponible pour ce programme');
+    if (!credit) throw new HttpError(400, 'No sessions left for this program');
     await tx.update(credits).set({ remaining: sql`${credits.remaining} - 1` }).where(eq(credits.id, credit.id));
     const [b] = await tx.insert(bookings).values({ userId, slotId, creditId: credit.id, status: 'CONFIRMED' }).returning();
     return b;
@@ -76,7 +76,7 @@ export async function bookWithCredit(userId: string, slotId: string) {
 export async function markOrderPaid(orderId: string, txn: string | null) {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
-    const order = found(await tx.query.orders.findFirst({ where: eq(orders.id, orderId) }), 'Commande');
+    const order = found(await tx.query.orders.findFirst({ where: eq(orders.id, orderId) }), 'Order');
     if (order.status === 'PAID' || order.status === 'REFUNDED') return order;
 
     const [paid] = await tx
@@ -89,7 +89,7 @@ export async function markOrderPaid(orderId: string, txn: string | null) {
       await tx.update(bookings).set({ status: 'CONFIRMED' }).where(eq(bookings.orderId, orderId));
     }
     if (order.kind === 'PACKAGE' && order.packageId) {
-      const pkg = found(await tx.query.packages.findFirst({ where: eq(packages.id, order.packageId) }), 'Pack');
+      const pkg = found(await tx.query.packages.findFirst({ where: eq(packages.id, order.packageId) }), 'Package');
       await tx.insert(credits).values({
         userId: order.userId,
         programId: pkg.programId,
@@ -112,7 +112,7 @@ export async function markOrderPaid(orderId: string, txn: string | null) {
  */
 export async function cancelBooking(bookingId: string, opts: { giveCredit: boolean }) {
   return db.transaction(async (tx) => {
-    const b = found(await tx.query.bookings.findFirst({ where: eq(bookings.id, bookingId), with: { slot: true, order: true } }), 'Réservation');
+    const b = found(await tx.query.bookings.findFirst({ where: eq(bookings.id, bookingId), with: { slot: true, order: true } }), 'Booking');
     if (b.status === 'CANCELLED') return b;
     if (b.creditId) {
       await tx.update(credits).set({ remaining: sql`${credits.remaining} + 1` }).where(eq(credits.id, b.creditId));
@@ -122,7 +122,7 @@ export async function cancelBooking(bookingId: string, opts: { giveCredit: boole
         programId: b.slot.programId,
         total: 1,
         remaining: 1,
-        reason: 'Annulation',
+        reason: 'Cancellation',
         expiresAt: new Date(Date.now() + 180 * 86_400_000),
       });
     }

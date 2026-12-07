@@ -22,13 +22,13 @@ checkoutRouter.post('/', requireAuth, async (req, res) => {
   const userId = req.user!.id;
 
   if (provider === 'credit') {
-    if (type !== 'slot') throw new HttpError(400, 'Un pack ne se paie pas avec des séances');
+    if (type !== 'slot') throw new HttpError(400, 'A package cannot be paid with session credits');
     const booking = await bookWithCredit(userId, id);
     return res.status(201).json({ status: 'confirmed', bookingId: booking.id });
   }
-  if (provider === 'stripe' && !stripeEnabled()) throw new HttpError(400, 'Paiement par carte indisponible');
-  if (provider === 'paypal' && !paypalEnabled()) throw new HttpError(400, 'PayPal indisponible');
-  if (provider === 'demo' && !env.paymentsDemo) throw new HttpError(400, 'Mode démo désactivé');
+  if (provider === 'stripe' && !stripeEnabled()) throw new HttpError(400, 'Card payment is unavailable');
+  if (provider === 'paypal' && !paypalEnabled()) throw new HttpError(400, 'PayPal is unavailable');
+  if (provider === 'demo' && !env.paymentsDemo) throw new HttpError(400, 'Demo mode is disabled');
 
   const dbProvider = provider === 'stripe' ? 'STRIPE' : provider === 'paypal' ? 'PAYPAL' : 'DEMO';
 
@@ -52,7 +52,7 @@ checkoutRouter.post('/', requireAuth, async (req, res) => {
       return o;
     }
     const pkg = await tx.query.packages.findFirst({ where: and(eq(packages.id, id), eq(packages.active, true)), with: { program: true } });
-    if (!pkg || !pkg.program.active) throw new HttpError(404, 'Pack introuvable');
+    if (!pkg || !pkg.program.active) throw new HttpError(404, 'Package not found');
     const [o] = await tx
       .insert(orders)
       .values({
@@ -70,7 +70,7 @@ checkoutRouter.post('/', requireAuth, async (req, res) => {
 
   // 2) Page de paiement chez le prestataire
   try {
-    const user = found(await db.query.users.findFirst({ where: eq(users.id, userId) }), 'Compte');
+    const user = found(await db.query.users.findFirst({ where: eq(users.id, userId) }), 'Account');
     let out: { url: string; ref: string | null };
     const base = siteBase(req.headers.origin);
     if (provider === 'stripe') out = await createStripeCheckout(order, user.email, base);
@@ -82,13 +82,13 @@ checkoutRouter.post('/', requireAuth, async (req, res) => {
     console.error('checkout provider error', e);
     await db.update(bookings).set({ status: 'CANCELLED' }).where(eq(bookings.orderId, order.id));
     await db.update(orders).set({ status: 'FAILED' }).where(eq(orders.id, order.id));
-    throw new HttpError(502, 'Le service de paiement ne répond pas, réessaie dans un instant');
+    throw new HttpError(502, 'The payment service is not responding, please try again in a moment');
   }
 });
 
 async function ownOrder(orderId: string, userId: string) {
   const o = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
-  if (!o || o.userId !== userId) throw new HttpError(404, 'Commande introuvable');
+  if (!o || o.userId !== userId) throw new HttpError(404, 'Order not found');
   return o;
 }
 
@@ -113,16 +113,16 @@ checkoutRouter.post('/paypal/capture', requireAuth, async (req, res) => {
   const { orderId } = parse(z.object({ orderId: z.string() }), req.body);
   const o = await ownOrder(orderId, req.user!.id);
   if (o.status === 'PAID') return res.json(o);
-  if (o.provider !== 'PAYPAL' || !o.providerRef) throw new HttpError(400, 'Commande non PayPal');
+  if (o.provider !== 'PAYPAL' || !o.providerRef) throw new HttpError(400, 'Not a PayPal order');
   const cap = await capturePaypalOrder(o.providerRef);
-  if (!cap.paid) throw new HttpError(402, "Le paiement PayPal n'a pas abouti");
+  if (!cap.paid) throw new HttpError(402, "The PayPal payment did not go through");
   res.json(await markOrderPaid(o.id, cap.txn));
 });
 
 checkoutRouter.post('/demo/:id/pay', requireAuth, async (req, res) => {
-  if (!env.paymentsDemo) throw new HttpError(400, 'Mode démo désactivé');
+  if (!env.paymentsDemo) throw new HttpError(400, 'Demo mode is disabled');
   const o = await ownOrder(String(req.params.id), req.user!.id);
-  if (o.provider !== 'DEMO') throw new HttpError(400, 'Commande non démo');
+  if (o.provider !== 'DEMO') throw new HttpError(400, 'Not a demo order');
   res.json(await markOrderPaid(o.id, `demo_${Date.now()}`));
 });
 

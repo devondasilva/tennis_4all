@@ -37,7 +37,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/account', accountRouter);
 app.use('/api/checkout', checkoutRouter);
 app.use('/api/admin', adminRouter);
-app.use('/api', (_req, res) => res.status(404).json({ error: 'Route inconnue' }));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown route' }));
 app.use(errorHandler);
 
 export default app;
@@ -47,9 +47,9 @@ export default app;
 if (!process.env.VERCEL) {
   setInterval(() => expireStalePending().catch(console.error), 5 * 60_000);
   app.listen(env.port, () => {
-    console.log(`🎾 API Tennis 4 All sur :${env.port}`);
-    console.log(`   Stripe (carte + Cash App Pay) : ${stripeEnabled() ? 'actif' : 'non configuré'}`);
-    console.log(`   PayPal : ${paypalEnabled() ? `actif (${env.paypalMode})` : 'non configuré'}`);
-    if (env.paymentsDemo) console.log('   ⚠️  Mode paiement DÉMO activé');
+    console.log(`🎾 Tennis 4 All API on :${env.port}`);
+    console.log(`   Stripe (card + Cash App Pay): ${stripeEnabled() ? 'enabled' : 'not configured'}`);
+    console.log(`   PayPal: ${paypalEnabled() ? `enabled (${env.paypalMode})` : 'not configured'}`);
+    if (env.paymentsDemo) console.log('   ⚠️  DEMO payment mode is on');
   });
 }

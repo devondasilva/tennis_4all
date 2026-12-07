@@ -31,27 +31,27 @@ export default function Bookings() {
   const act = async (fn: () => Promise<unknown>) => { if (await run(fn) !== undefined) list.reload(); };
   const rows = period === 'upcoming' ? [...(list.data ?? [])].reverse() : list.data ?? [];
 
-  const exportCsv = () => download('reservations.csv', toCsv([
-    ['Date', 'Programme', 'Lieu', 'Client', 'E-mail', 'Statut', 'Paiement'],
-    ...rows.map((b) => [dateTime(b.slot.startsAt), b.slot.program.title, b.slot.location?.name, `${b.user.firstName} ${b.user.lastName}`, b.user.email, STATUS_FR[b.status], b.creditId ? 'Pack' : b.order ? PROVIDER_FR[b.order.provider] : 'Offert']),
+  const exportCsv = () => download('bookings.csv', toCsv([
+    ['Date', 'Program', 'Location', 'Client', 'Email', 'Status', 'Payment'],
+    ...rows.map((b) => [dateTime(b.slot.startsAt), b.slot.program.title, b.slot.location?.name, `${b.user.firstName} ${b.user.lastName}`, b.user.email, STATUS_FR[b.status], b.creditId ? 'Package' : b.order ? PROVIDER_FR[b.order.provider] : 'Free']),
   ]));
 
   return (
     <>
-      <PageTitle title="Réservations" sub={`${rows.length} résultat(s)`}>
+      <PageTitle title="Bookings" sub={`${rows.length} result(s)`}>
         <button onClick={exportCsv} className="btn-ghost !py-2.5"><Download size={14} /> Export CSV</button>
       </PageTitle>
       <div className="flex flex-wrap gap-2 mb-4">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client…" className="input !w-64" />
-        <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="input !w-44"><option value="upcoming">À venir</option><option value="past">Passées</option><option value="all">Toutes</option></select>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a client…" className="input !w-64" />
+        <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="input !w-44"><option value="upcoming">Upcoming</option><option value="past">Past</option><option value="all">All</option></select>
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="input !w-44">
-          <option value="">Tous statuts</option>{['CONFIRMED', 'COMPLETED', 'NO_SHOW', 'CANCELLED'].map((s) => <option key={s} value={s}>{STATUS_FR[s]}</option>)}
+          <option value="">All statuses</option>{['CONFIRMED', 'COMPLETED', 'NO_SHOW', 'CANCELLED'].map((s) => <option key={s} value={s}>{STATUS_FR[s]}</option>)}
         </select>
       </div>
       <ErrorBox>{error}</ErrorBox>
       <div className="card overflow-x-auto mt-2">
         <table className="w-full">
-          <thead><tr><th className="th">Séance</th><th className="th">Client</th><th className="th">Paiement</th><th className="th">Statut</th><th className="th text-right">Actions</th></tr></thead>
+          <thead><tr><th className="th">Session</th><th className="th">Client</th><th className="th">Payment</th><th className="th">Status</th><th className="th text-right">Actions</th></tr></thead>
           <tbody>
             {rows.map((b) => (
               <tr key={b.id}>
@@ -61,16 +61,16 @@ export default function Bookings() {
                   </div>
                 </td>
                 <td className="td"><p className="font-bold">{b.user.firstName} {b.user.lastName}</p><p className="text-xs text-navy/50">{b.user.email}</p></td>
-                <td className="td text-xs font-semibold whitespace-nowrap">{b.creditId ? 'Pack' : b.order ? <>{PROVIDER_FR[b.order.provider]} <Status s={b.order.status} /></> : 'Offert'}</td>
+                <td className="td text-xs font-semibold whitespace-nowrap">{b.creditId ? 'Package' : b.order ? <>{PROVIDER_FR[b.order.provider]} <Status s={b.order.status} /></> : 'Free'}</td>
                 <td className="td"><Status s={b.status} /></td>
                 <td className="td">
                   {b.status !== 'CANCELLED' && (
                     <div className="flex gap-1 justify-end">
-                      <button disabled={busy} title="Présent" onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'COMPLETED' } }))} className="btn-sm"><Check size={12} /></button>
-                      <button disabled={busy} title="Absent" onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'NO_SHOW' } }))} className="btn-sm"><UserX size={12} /></button>
-                      <button disabled={busy} title="Annuler" onClick={() => {
-                        if (!confirm('Annuler cette réservation ?')) return;
-                        const giveCredit = confirm('Rendre une séance au joueur ?\nOK = oui · Annuler = non');
+                      <button disabled={busy} title="Attended" onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'COMPLETED' } }))} className="btn-sm"><Check size={12} /></button>
+                      <button disabled={busy} title="No-show" onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'NO_SHOW' } }))} className="btn-sm"><UserX size={12} /></button>
+                      <button disabled={busy} title="Cancel" onClick={() => {
+                        if (!confirm('Cancel this booking?')) return;
+                        const giveCredit = confirm('Give the player a session credit back?\nOK = yes · Cancel = no');
                         act(() => api(`/admin/bookings/${b.id}/cancel`, { body: { giveCredit } }));
                       }} className="btn-sm !text-red-600"><XCircle size={12} /></button>
                     </div>
@@ -78,7 +78,7 @@ export default function Bookings() {
                 </td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={5} className="td text-center py-10 text-navy/40">{list.loading ? <Spinner className="mx-auto" /> : 'Aucune réservation'}</td></tr>}
+            {!rows.length && <tr><td colSpan={5} className="td text-center py-10 text-navy/40">{list.loading ? <Spinner className="mx-auto" /> : 'No bookings'}</td></tr>}
           </tbody>
         </table>
       </div>

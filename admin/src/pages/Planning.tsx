@@ -13,7 +13,7 @@ interface SlotRow {
 
 const DAY = 86_400_000;
 const monday = (d: Date) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Planning({ isAdmin }: { isAdmin: boolean }) {
   const [week, setWeek] = useState(() => monday(new Date()));
@@ -29,13 +29,13 @@ export default function Planning({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <PageTitle title="Planning" sub="Créneaux, inscrits et présences">
+      <PageTitle title="Schedule" sub="Time slots, players and attendance">
         <div className="flex items-center bg-white border border-gray-200 rounded-xl">
-          <button onClick={() => setWeek(new Date(week.getFullYear(), week.getMonth(), week.getDate() - 7))} className="p-2.5 hover:text-orange" aria-label="Semaine précédente"><ChevronLeft size={18} /></button>
-          <button onClick={() => setWeek(monday(new Date()))} className="text-xs font-black px-2">{week.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – {new Date(week.getTime() + 6 * DAY).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</button>
-          <button onClick={() => setWeek(new Date(week.getFullYear(), week.getMonth(), week.getDate() + 7))} className="p-2.5 hover:text-orange" aria-label="Semaine suivante"><ChevronRight size={18} /></button>
+          <button onClick={() => setWeek(new Date(week.getFullYear(), week.getMonth(), week.getDate() - 7))} className="p-2.5 hover:text-orange" aria-label="Previous week"><ChevronLeft size={18} /></button>
+          <button onClick={() => setWeek(monday(new Date()))} className="text-xs font-black px-2">{week.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} – {new Date(week.getTime() + 6 * DAY).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</button>
+          <button onClick={() => setWeek(new Date(week.getFullYear(), week.getMonth(), week.getDate() + 7))} className="p-2.5 hover:text-orange" aria-label="Next week"><ChevronRight size={18} /></button>
         </div>
-        {isAdmin && <button onClick={() => setCreating(true)} className="btn-orange !py-2.5"><CalendarPlus size={14} /> Créer des créneaux</button>}
+        {isAdmin && <button onClick={() => setCreating(true)} className="btn-orange !py-2.5"><CalendarPlus size={14} /> Create time slots</button>}
       </PageTitle>
 
       {slots.loading && !slots.data ? <Spinner /> : (
@@ -45,7 +45,7 @@ export default function Planning({ isAdmin }: { isAdmin: boolean }) {
             const isToday = d.toDateString() === new Date().toDateString();
             return (
               <div key={d.toISOString()} className={`rounded-2xl p-3 min-h-[8rem] ${isToday ? 'bg-orange/10 ring-2 ring-orange/30' : 'bg-white/60 border border-gray-100'}`}>
-                <p className="text-[10px] font-black uppercase tracking-widest text-navy/50">{d.toLocaleDateString('fr-FR', { weekday: 'short' })}</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-navy/50">{d.toLocaleDateString('en-US', { weekday: 'short' })}</p>
                 <p className="text-2xl font-black tracking-tighter mb-2">{d.getDate()}</p>
                 <div className="space-y-2">
                   {list.map((s) => {
@@ -54,7 +54,7 @@ export default function Planning({ isAdmin }: { isAdmin: boolean }) {
                       <button key={s.id} onClick={() => setOpenId(s.id)} className={`w-full text-left bg-white rounded-xl p-2.5 border-l-4 shadow-sm hover:shadow-md transition-shadow ${s.cancelled ? 'opacity-40 line-through' : ''}`} style={{ borderLeftColor: s.program.color }}>
                         <p className="text-xs font-black">{time(s.startsAt)}</p>
                         <p className="text-xs font-bold text-navy/70 truncate">{s.program.title}</p>
-                        <p className={`text-[10px] font-black mt-1 ${n >= s.capacity ? 'text-emerald-600' : 'text-navy/40'}`}>{n}/{s.capacity} inscrit(s)</p>
+                        <p className={`text-[10px] font-black mt-1 ${n >= s.capacity ? 'text-emerald-600' : 'text-navy/40'}`}>{n}/{s.capacity} booked</p>
                       </button>
                     );
                   })}
@@ -82,7 +82,7 @@ function CreateSlots({ open, onClose, programs, onDone }: { open: boolean; onClo
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     const times = f.times.split(/[,\s]+/).filter(Boolean);
-    if (!times.every((t) => /^\d{1,2}:\d{2}$/.test(t))) return setError('Heures au format 07:00, 18:30');
+    if (!times.every((t) => /^\d{1,2}:\d{2}$/.test(t))) return setError('Use times like 07:00, 18:30');
     const [y, m, d] = f.start.split('-').map(Number);
     const starts: string[] = [];
     for (let i = 0; i < Number(f.weeks) * 7; i++) {
@@ -94,30 +94,30 @@ function CreateSlots({ open, onClose, programs, onDone }: { open: boolean; onClo
         if (s > new Date()) starts.push(s.toISOString());
       }
     }
-    if (!starts.length) return setError('Aucun créneau à créer avec ces paramètres');
+    if (!starts.length) return setError('No time slots to create with these settings');
     const r = await run(() => api<{ created: number }>('/admin/slots', {
       body: {
         programId: f.programId, locationId: f.locationId || null, coachId: f.coachId || null, starts,
         capacity: f.capacity ? Number(f.capacity) : undefined, durationMin: f.durationMin ? Number(f.durationMin) : undefined, notes: f.notes || null,
       },
     }));
-    if (r) { setResult(`${r.created} créneau(x) créé(s)`); setTimeout(() => { setResult(null); onDone(); }, 900); }
+    if (r) { setResult(`${r.created} time slot(s) created`); setTimeout(() => { setResult(null); onDone(); }, 900); }
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Créer des créneaux" wide>
+    <Modal open={open} onClose={onClose} title="Create time slots" wide>
       <form onSubmit={submit} className="grid sm:grid-cols-3 gap-4">
-        <Field label="Programme" className="sm:col-span-3">
-          <select name="programId" required className="input">{programs.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.title} — {p.durationMin} min, {p.capacity} place(s)</option>)}</select>
+        <Field label="Program" className="sm:col-span-3">
+          <select name="programId" required className="input">{programs.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.title} — {p.durationMin} min, {p.capacity} spot(s)</option>)}</select>
         </Field>
-        <Field label="Lieu"><select name="locationId" className="input"><option value="">—</option>{locations.data?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
+        <Field label="Location"><select name="locationId" className="input"><option value="">—</option>{locations.data?.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
         <Field label="Coach"><select name="coachId" className="input"><option value="">—</option>{coaches.data?.map((c) => <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>)}</select></Field>
-        <Field label="Places (optionnel)"><input name="capacity" type="number" min={1} className="input" placeholder="par défaut" /></Field>
-        <Field label="À partir du"><input name="start" type="date" required className="input" defaultValue={new Date(Date.now() + DAY).toISOString().slice(0, 10)} /></Field>
-        <Field label="Pendant (semaines)"><input name="weeks" type="number" min={1} max={26} defaultValue={4} className="input" /></Field>
-        <Field label="Durée en min (optionnel)"><input name="durationMin" type="number" min={15} className="input" placeholder="par défaut" /></Field>
+        <Field label="Spots (optional)"><input name="capacity" type="number" min={1} className="input" placeholder="default" /></Field>
+        <Field label="Starting on"><input name="start" type="date" required className="input" defaultValue={new Date(Date.now() + DAY).toISOString().slice(0, 10)} /></Field>
+        <Field label="For (weeks)"><input name="weeks" type="number" min={1} max={26} defaultValue={4} className="input" /></Field>
+        <Field label="Duration in min (optional)"><input name="durationMin" type="number" min={15} className="input" placeholder="default" /></Field>
         <div className="sm:col-span-3">
-          <span className="label !tracking-widest text-navy/40">Jours</span>
+          <span className="label !tracking-widest text-navy/40">Days</span>
           <div className="flex gap-2 mt-1 flex-wrap">
             {WEEKDAYS.map((w, i) => {
               const js = (i + 1) % 7;
@@ -126,12 +126,12 @@ function CreateSlots({ open, onClose, programs, onDone }: { open: boolean; onClo
             })}
           </div>
         </div>
-        <Field label="Heures de début (séparées par des virgules)" className="sm:col-span-3"><input name="times" required className="input" defaultValue="07:00, 09:00, 16:00, 18:00" /></Field>
-        <Field label="Note (visible des joueurs)" className="sm:col-span-3"><input name="notes" className="input" placeholder="ex. Bring your own racquet" /></Field>
+        <Field label="Start times (comma separated)" className="sm:col-span-3"><input name="times" required className="input" defaultValue="07:00, 09:00, 16:00, 18:00" /></Field>
+        <Field label="Note (visible to players)" className="sm:col-span-3"><input name="notes" className="input" placeholder="ex. Bring your own racquet" /></Field>
         <div className="sm:col-span-3 space-y-3">
           <ErrorBox>{error}</ErrorBox>
           {result && <div className="rounded-xl bg-emerald-50 text-emerald-700 font-bold px-4 py-3 text-sm">{result}</div>}
-          <button disabled={busy} className="btn-orange w-full">{busy ? <Spinner /> : 'Créer'}</button>
+          <button disabled={busy} className="btn-orange w-full">{busy ? <Spinner /> : 'Create'}</button>
         </div>
       </form>
     </Modal>
@@ -152,49 +152,49 @@ function SlotModal({ slot, isAdmin, onClose, onChange }: { slot: SlotRow; isAdmi
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold text-navy/70 mb-5">
         <span className="capitalize">{dLong(slot.startsAt)}</span><span>{time(slot.startsAt)} – {time(slot.endsAt)}</span>
         {slot.location && <span>{slot.location.name}</span>}{slot.coach && <span>Coach {slot.coach.firstName}</span>}
-        <span>{money(slot.program.priceCents)}</span><span className="font-black text-navy">{active.length}/{slot.capacity} inscrit(s)</span>
-        {slot.cancelled && <span className="text-red-600 font-black">CRÉNEAU ANNULÉ</span>}
+        <span>{money(slot.program.priceCents)}</span><span className="font-black text-navy">{active.length}/{slot.capacity} booked</span>
+        {slot.cancelled && <span className="text-red-600 font-black">SLOT CANCELLED</span>}
       </div>
 
       <div className="rounded-2xl border border-gray-100 overflow-x-auto">
         <table className="w-full">
-          <thead><tr><th className="th">Joueur</th><th className="th">Contact</th><th className="th">Paiement</th><th className="th">Statut</th><th className="th text-right">Actions</th></tr></thead>
+          <thead><tr><th className="th">Player</th><th className="th">Contact</th><th className="th">Payment</th><th className="th">Status</th><th className="th text-right">Actions</th></tr></thead>
           <tbody>
             {active.map((b) => (
               <tr key={b.id}>
                 <td className="td font-bold whitespace-nowrap">{b.user.firstName} {b.user.lastName}</td>
                 <td className="td text-xs text-navy/60">{b.user.email}<br />{b.user.phone}</td>
-                <td className="td text-xs whitespace-nowrap">{b.creditId ? 'Pack' : b.order ? `${PROVIDER_FR[b.order.provider]}${b.order.status !== 'PAID' ? ' (à encaisser)' : ''}` : 'Offert'}</td>
+                <td className="td text-xs whitespace-nowrap">{b.creditId ? 'Package' : b.order ? `${PROVIDER_FR[b.order.provider]}${b.order.status !== 'PAID' ? ' (to collect)' : ''}` : 'Free'}</td>
                 <td className="td"><Status s={b.status} /></td>
                 <td className="td">
                   {b.status !== 'CANCELLED' && (
                     <div className="flex gap-1 justify-end">
-                      <button disabled={busy} onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'COMPLETED' } }))} className="btn-sm" title="Présent"><Check size={12} /></button>
-                      <button disabled={busy} onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'NO_SHOW' } }))} className="btn-sm" title="Absent"><UserX size={12} /></button>
-                      <button disabled={busy} onClick={() => confirm('Annuler cette réservation ? Le joueur récupère une séance.') && act(() => api(`/admin/bookings/${b.id}/cancel`, { body: { giveCredit: true } }))} className="btn-sm !text-red-600" title="Annuler"><XCircle size={12} /></button>
+                      <button disabled={busy} onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'COMPLETED' } }))} className="btn-sm" title="Attended"><Check size={12} /></button>
+                      <button disabled={busy} onClick={() => act(() => api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { status: 'NO_SHOW' } }))} className="btn-sm" title="No-show"><UserX size={12} /></button>
+                      <button disabled={busy} onClick={() => confirm('Cancel this booking? The player gets a session credit back.') && act(() => api(`/admin/bookings/${b.id}/cancel`, { body: { giveCredit: true } }))} className="btn-sm !text-red-600" title="Cancel"><XCircle size={12} /></button>
                     </div>
                   )}
                 </td>
               </tr>
             ))}
-            {!active.length && <tr><td colSpan={5} className="td text-center text-navy/40 py-6">Aucun inscrit</td></tr>}
+            {!active.length && <tr><td colSpan={5} className="td text-center text-navy/40 py-6">No players booked</td></tr>}
           </tbody>
         </table>
       </div>
 
       {!slot.cancelled && (
         <div className="mt-6 rounded-2xl bg-court p-4 space-y-3">
-          <p className="label text-navy/50 flex items-center gap-2"><UserPlus size={14} /> Inscrire un joueur</p>
+          <p className="label text-navy/50 flex items-center gap-2"><UserPlus size={14} /> Add a player</p>
           <div className="grid sm:grid-cols-3 gap-2">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client (nom, e-mail)" className="input sm:col-span-2" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a client (name, email)" className="input sm:col-span-2" />
             <select value={pay} onChange={(e) => setPay(e.target.value)} className="input">
-              <option value="cash">Payé au club (cash)</option><option value="unpaid">À encaisser</option><option value="credit">Utiliser son pack</option><option value="free">Offert</option>
+              <option value="cash">Paid at the club (cash)</option><option value="unpaid">To collect</option><option value="credit">Use their package</option><option value="free">Free</option>
             </select>
           </div>
           {users.data?.slice(0, 6).map((u) => (
             <div key={u.id} className="flex items-center justify-between bg-white rounded-xl px-3 py-2">
-              <span className="text-sm font-bold">{u.firstName} {u.lastName} <span className="text-navy/40 font-semibold">· {u.email} · {u.creditsLeft} séance(s) en pack</span></span>
-              <button disabled={busy} onClick={() => act(() => api('/admin/bookings', { body: { userId: u.id, slotId: slot.id, payment: pay } })).then(() => setQ(''))} className="btn-sm">Inscrire</button>
+              <span className="text-sm font-bold">{u.firstName} {u.lastName} <span className="text-navy/40 font-semibold">· {u.email} · {u.creditsLeft} package session(s)</span></span>
+              <button disabled={busy} onClick={() => act(() => api('/admin/bookings', { body: { userId: u.id, slotId: slot.id, payment: pay } })).then(() => setQ(''))} className="btn-sm">Add</button>
             </div>
           ))}
         </div>
@@ -205,9 +205,9 @@ function SlotModal({ slot, isAdmin, onClose, onChange }: { slot: SlotRow; isAdmi
       {isAdmin && !slot.cancelled && (
         <div className="flex flex-wrap gap-2 justify-end mt-6 pt-4 border-t border-gray-100">
           {!slot.bookings.length && (
-            <button disabled={busy} onClick={() => confirm('Supprimer ce créneau ?') && run(() => api(`/admin/slots/${slot.id}`, { method: 'DELETE' })).then((r) => { if (r) { onChange(); onClose(); } })} className="btn-sm"><Trash2 size={12} /> Supprimer</button>
+            <button disabled={busy} onClick={() => confirm('Delete this time slot?') && run(() => api(`/admin/slots/${slot.id}`, { method: 'DELETE' })).then((r) => { if (r) { onChange(); onClose(); } })} className="btn-sm"><Trash2 size={12} /> Delete</button>
           )}
-          <button disabled={busy} onClick={() => confirm('Annuler ce créneau (pluie, absence…) ? Chaque inscrit récupère une séance.') && act(() => api(`/admin/slots/${slot.id}/cancel`, { body: {} }))} className="btn-sm !text-red-600"><XCircle size={12} /> Annuler le créneau</button>
+          <button disabled={busy} onClick={() => confirm('Cancel this time slot (rain, coach away…)? Every booked player gets a session credit back.') && act(() => api(`/admin/slots/${slot.id}/cancel`, { body: {} }))} className="btn-sm !text-red-600"><XCircle size={12} /> Cancel time slot</button>
         </div>
       )}
     </Modal>

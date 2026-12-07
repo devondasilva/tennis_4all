@@ -31,7 +31,7 @@ publicRouter.get('/programs/:slug', async (req, res) => {
     where: and(eq(programs.slug, req.params.slug), eq(programs.active, true)),
     with: { packages: { where: eq(packages.active, true), orderBy: asc(packages.sessions) } },
   });
-  res.json(found(p, 'Programme'));
+  res.json(found(p, 'Program'));
 });
 
 publicRouter.get('/packages', async (_req, res) => {

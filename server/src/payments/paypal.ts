@@ -65,7 +65,7 @@ export async function createPaypalOrder(order: Order, base = env.webUrl) {
     `create-${order.id}`,
   );
   const url = data.links.find((l) => l.rel === 'payer-action' || l.rel === 'approve')?.href;
-  if (!url) throw new Error('Lien PayPal introuvable');
+  if (!url) throw new Error('PayPal link not found');
   return { url, ref: data.id };
 }
 

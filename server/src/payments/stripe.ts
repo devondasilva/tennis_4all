@@ -4,7 +4,7 @@ import { env } from '../env.js';
 
 let client: Stripe | null = null;
 export const stripe = () => {
-  if (!env.stripeSecretKey) throw new Error('Stripe non configuré');
+  if (!env.stripeSecretKey) throw new Error('Stripe is not configured');
   client ??= new Stripe(env.stripeSecretKey);
   return client;
 };
